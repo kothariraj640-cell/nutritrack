@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NutriFlow – Smart Nutrition Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --green: #4ade80;
+    --green-dark: #22c55e;
+    --teal: #2dd4bf;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+    --red: #f87171;
+    --bg: #0a0f1e;
+    --surface: rgba(255,255,255,0.04);
+    --surface2: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.1);
+    --text: #f0f4ff;
+    --muted: rgba(240,244,255,0.5);
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.14);
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+    --shadow-green: 0 0 30px rgba(74,222,128,0.15);
+    --radius: 20px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== BACKGROUND ORBS ===== */
+  .bg-orbs {
+    position: fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  }
+  .orb {
+    position:absolute; border-radius:50%; filter:blur(80px); opacity:0.18;
+    animation: floatOrb 12s ease-in-out infinite;
+  }
+  .orb1 { width:500px;height:500px;background:radial-gradient(circle,#4ade80,#2dd4bf); top:-150px;left:-150px;animation-delay:0s; }
+  .orb2 { width:400px;height:400px;background:radial-gradient(circle,#a78bfa,#60a5fa); bottom:-100px;right:-100px;animation-delay:4s; }
+  .orb3 { width:300px;height:300px;background:radial-gradient(circle,#fb923c,#f87171); top:40%;left:40%;animation-delay:8s; }
+  @keyframes floatOrb {
+    0%,100%{transform:translate(0,0) scale(1);}
+    33%{transform:translate(30px,-30px) scale(1.05);}
+    66%{transform:translate(-20px,20px) scale(0.97);}
+  }
+
+  /* ===== PAGES ===== */
+  .page { display:none; min-height:100vh; position:relative; z-index:1; }
+  .page.active { display:flex; }
+
+  /* ===== NAV ===== */
+  nav {
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 32px;
+    background:rgba(10,15,30,0.7);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-logo {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    letter-spacing:-0.5px;
+  }
+  .nav-links { display:flex;gap:8px; }
+  .nav-btn {
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500;
+    padding:8px 16px;border-radius:50px;transition:all 0.3s;
+  }
+  .nav-btn:hover,.nav-btn.active {
+    color:var(--text);background:var(--surface2);
+  }
+  .nav-btn.active {
+    color:var(--green);
+    box-shadow:0 0 0 1px rgba(74,222,128,0.3);
+  }
+  .nav-user {
+    display:flex;align-items:center;gap:10px;
+  }
+  .avatar {
+    width:36px;height:36px;border-radius:50%;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;
+    color:#0a0f1e;cursor:pointer;
+  }
+
+  /* ===== GLASS CARD ===== */
+  .glass {
+    background:var(--glass);
+    backdrop-filter:blur(24px);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+
+  /* ===== INPUTS ===== */
+  .input-group { position:relative;margin-bottom:16px; }
+  .input-group label {
+    display:block;font-size:0.78rem;font-weight:500;color:var(--muted);
+    margin-bottom:6px;text-transform:uppercase;letter-spacing:0.8px;
+  }
+  .input-group input, .input-group select {
+    width:100%;padding:14px 18px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--border);
+    border-radius:12px;
+    color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.95rem;
+    outline:none;transition:all 0.3s;
+    -webkit-appearance:none;
+  }
+  .input-group select option { background:#1a2035;color:var(--text); }
+  .input-group input:focus, .input-group select:focus {
+    border-color:var(--green);
+    background:rgba(74,222,128,0.05);
+    box-shadow:0 0 0 3px rgba(74,222,128,0.12);
+  }
+  .input-group input::placeholder { color:var(--muted); }
+
+  /* ===== BUTTONS ===== */
+  .btn-primary {
+    width:100%;padding:15px;border:none;border-radius:14px;cursor:pointer;
+    font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;letter-spacing:0.3px;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    color:#0a0f1e;transition:all 0.3s;position:relative;overflow:hidden;
+  }
+  .btn-primary::after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);
+    opacity:0;transition:opacity 0.3s;
+  }
+  .btn-primary:hover { transform:translateY(-2px);box-shadow:0 8px 25px rgba(74,222,128,0.35); }
+  .btn-primary:hover::after { opacity:1; }
+  .btn-primary:active { transform:translateY(0); }
+
+  .btn-outline {
+    padding:10px 20px;border-radius:12px;cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-weight:500;font-size:0.88rem;
+    background:none;border:1px solid var(--border);color:var(--muted);transition:all 0.3s;
+  }
+  .btn-outline:hover { border-color:var(--green);color:var(--green);background:rgba(74,222,128,0.06); }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position:fixed;bottom:30px;right:30px;z-index:9999;
+    padding:14px 22px;border-radius:14px;font-size:0.88rem;font-weight:500;
+    background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.3);
+    color:var(--green);backdrop-filter:blur(16px);
+    transform:translateY(80px);opacity:0;transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow:0 8px 24px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform:translateY(0);opacity:1; }
+  .toast.error { background:rgba(248,113,113,0.15);border-color:rgba(248,113,113,0.3);color:var(--red); }
+
+  /* ========================================
+     PAGE 1 – LOGIN
+  ======================================== */
+  #login-page {
+    align-items:center;justify-content:center;
+    padding:20px;
+    background: radial-gradient(ellipse at 20% 50%, rgba(74,222,128,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(167,139,250,0.06) 0%, transparent 60%);
+  }
+  .login-container {
+    width:100%;max-width:440px;padding:40px;
+    animation:slideUp 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideUp {
+    from{transform:translateY(40px);opacity:0;}
+    to{transform:translateY(0);opacity:1;}
+  }
+  .login-header { text-align:center;margin-bottom:36px; }
+  .login-logo {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    display:block;margin-bottom:8px;
+  }
+  .login-sub { color:var(--muted);font-size:0.9rem;font-weight:300; }
+  .divider {
+    display:flex;align-items:center;gap:12px;margin:20px 0;
+  }
+  .divider::before,.divider::after {
+    content:'';flex:1;height:1px;background:var(--border);
+  }
+  .divider span { color:var(--muted);font-size:0.78rem;white-space:nowrap; }
+  .social-row { display:flex;gap:10px;margin-bottom:20px; }
+  .social-btn {
+    flex:1;padding:12px;border-radius:12px;cursor:pointer;
+    background:var(--surface);border:1px solid var(--border);
+    color:var(--text);font-size:0.82rem;font-weight:500;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:all 0.3s;font-family:'DM Sans',sans-serif;
+  }
+  .social-btn:hover { background:var(--surface2);border-color:rgba(255,255,255,0.2);transform:translateY(-1px); }
+  .tabs { display:flex;margin-bottom:28px;background:var(--surface);border-radius:12px;padding:4px; }
+  .tab-btn {
+    flex:1;padding:10px;border:none;border-radius:9px;cursor:pointer;
+    font-family:'DM Sans',sans-serif;font-weight:500;font-size:0.88rem;
+    background:none;color:var(--muted);transition:all 0.3s;
+  }
+  .tab-btn.active { background:rgba(74,222,128,0.15);color:var(--green); }
+  .forgot { text-align:right;margin-top:-8px;margin-bottom:16px; }
+  .forgot a { color:var(--green);font-size:0.82rem;text-decoration:none;opacity:0.8;transition:opacity 0.2s; }
+  .forgot a:hover { opacity:1; }
+  .terms { text-align:center;margin-top:16px;font-size:0.78rem;color:var(--muted); }
+  .terms a { color:var(--green);text-decoration:none; }
+
+  /* ========================================
+     PAGE 2 – BMI CALCULATOR
+  ======================================== */
+  #bmi-page {
+    flex-direction:column;align-items:center;
+    padding-top:90px;padding-bottom:40px;
+  }
+  .page-header {
+    text-align:center;margin-bottom:40px;padding:0 20px;
+  }
+  .page-title {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;
+    line-height:1.1;margin-bottom:8px;
+  }
+  .page-title span {
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .page-sub { color:var(--muted);font-size:0.95rem;font-weight:300; }
+  .bmi-grid {
+    display:grid;grid-template-columns:1fr 1fr;gap:24px;
+    width:100%;max-width:900px;padding:0 20px;
+  }
+  @media(max-width:700px){ .bmi-grid{grid-template-columns:1fr;} }
+  .bmi-form { padding:32px; }
+  .bmi-results { padding:32px; }
+  .result-ring {
+    display:flex;flex-direction:column;align-items:center;margin-bottom:28px;
+  }
+  .ring-wrap { position:relative;width:160px;height:160px; }
+  .ring-wrap svg { transform:rotate(-90deg); }
+  .ring-value {
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+  }
+  .ring-num {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .ring-label { font-size:0.72rem;color:var(--muted);margin-top:2px; }
+  .bmi-category {
+    font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;
+    margin-top:12px;
+  }
+  .stat-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px; }
+  .stat-card {
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:16px;text-align:center;
+  }
+  .stat-value {
+    font-family:'Syne',sans-serif;font-weight:700;font-size:1.35rem;
+    color:var(--green);
+  }
+  .stat-label { font-size:0.72rem;color:var(--muted);margin-top:4px; }
+  .calorie-card {
+    background:linear-gradient(135deg,rgba(74,222,128,0.1),rgba(45,212,191,0.1));
+    border:1px solid rgba(74,222,128,0.2);border-radius:16px;padding:20px;
+    margin-bottom:12px;
+  }
+  .calorie-title { font-size:0.78rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.8px; }
+  .calorie-val { font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;color:var(--green); }
+  .calorie-sub { font-size:0.8rem;color:var(--muted);margin-top:2px; }
+  .goal-row { display:flex;gap:8px;margin-bottom:16px; }
+  .goal-pill {
+    flex:1;padding:10px 6px;border-radius:10px;text-align:center;cursor:pointer;
+    border:1px solid var(--border);background:var(--surface);
+    font-size:0.78rem;font-weight:500;color:var(--muted);transition:all 0.3s;
+    font-family:'DM Sans',sans-serif;
+  }
+  .goal-pill.active { border-color:var(--green);background:rgba(74,222,128,0.1);color:var(--green); }
+  .surplus-badge {
+    display:inline-flex;align-items:center;gap:6px;padding:8px 16px;
+    border-radius:50px;font-size:0.82rem;font-weight:600;
+    margin-top:8px;
+  }
+
+  /* ========================================
+     PAGE 3 – DASHBOARD
+  ======================================== */
+  #dashboard-page {
+    flex-direction:column;
+    padding-top:80px;padding-bottom:40px;
+  }
+  .dash-inner {
+    width:100%;max-width:1100px;margin:0 auto;padding:30px 20px;
+  }
+  .dash-welcome {
+    margin-bottom:30px;
+  }
+  .dash-greeting {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.8rem;
+    margin-bottom:4px;
+  }
+  .dash-date { color:var(--muted);font-size:0.88rem; }
+  .kpi-row { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px; }
+  @media(max-width:800px){ .kpi-row{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:500px){ .kpi-row{grid-template-columns:1fr;} }
+  .kpi-card {
+    padding:22px;position:relative;overflow:hidden;
+    transition:transform 0.3s;
+  }
+  .kpi-card:hover { transform:translateY(-4px); }
+  .kpi-icon { font-size:1.5rem;margin-bottom:10px; }
+  .kpi-val {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.7rem;
+    line-height:1;
+  }
+  .kpi-name { font-size:0.78rem;color:var(--muted);margin-top:5px; }
+  .kpi-bar {
+    position:absolute;bottom:0;left:0;height:3px;
+    border-radius:0 0 var(--radius) var(--radius);
+    transition:width 1s ease;
+  }
+  .dash-grid { display:grid;grid-template-columns:1fr 1fr;gap:20px; }
+  @media(max-width:700px){ .dash-grid{grid-template-columns:1fr;} }
+  .dash-card { padding:24px; }
+  .card-title {
+    font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;
+    margin-bottom:18px;display:flex;align-items:center;gap:8px;
+  }
+  .macro-row { display:flex;align-items:center;gap:12px;margin-bottom:12px; }
+  .macro-label { width:70px;font-size:0.82rem;color:var(--muted); }
+  .macro-bar-wrap { flex:1;background:var(--surface);border-radius:50px;height:8px;overflow:hidden; }
+  .macro-bar { height:100%;border-radius:50px;transition:width 1.2s cubic-bezier(0.34,1.56,0.64,1); }
+  .macro-val { font-size:0.82rem;font-weight:600;width:50px;text-align:right; }
+  .meals-list { display:flex;flex-direction:column;gap:10px; }
+  .meal-item {
+    display:flex;align-items:center;gap:12px;padding:12px 14px;
+    background:var(--surface);border-radius:12px;border:1px solid var(--border);
+    transition:all 0.3s;cursor:pointer;
+  }
+  .meal-item:hover { background:var(--surface2);border-color:rgba(255,255,255,0.16); }
+  .meal-icon { font-size:1.3rem; }
+  .meal-name { flex:1;font-size:0.88rem;font-weight:500; }
+  .meal-cal { font-size:0.82rem;color:var(--green);font-weight:600; }
+  .progress-circle-row { display:flex;gap:16px;justify-content:center; }
+  .mini-ring { display:flex;flex-direction:column;align-items:center;gap:6px; }
+  .mini-ring-label { font-size:0.72rem;color:var(--muted); }
+  .water-tracker { display:flex;flex-direction:column;gap:10px; }
+  .water-glasses { display:flex;gap:8px;flex-wrap:wrap; }
+  .water-glass {
+    width:40px;height:48px;border-radius:0 0 12px 12px;border:2px solid var(--border);
+    position:relative;overflow:hidden;cursor:pointer;transition:all 0.3s;
+  }
+  .water-glass::after {
+    content:'';position:absolute;bottom:0;left:0;right:0;
+    background:linear-gradient(0deg,var(--blue),var(--teal));
+    height:0%;transition:height 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .water-glass.filled::after { height:100%; }
+  .water-glass:hover { border-color:var(--teal);transform:scale(1.08); }
+  .water-count { font-size:0.82rem;color:var(--muted); }
+
+  /* ========================================
+     PAGE 4 – FOOD TRACKER
+  ======================================== */
+  #food-page {
+    flex-direction:column;
+    padding-top:80px;padding-bottom:40px;
+  }
+  .food-inner {
+    width:100%;max-width:1000px;margin:0 auto;padding:30px 20px;
+  }
+  .food-search-row { display:flex;gap:12px;margin-bottom:24px; }
+  .food-search-wrap { flex:1;position:relative; }
+  .food-search-wrap input {
+    width:100%;padding:14px 18px 14px 46px;
+    background:var(--glass);backdrop-filter:blur(16px);
+    border:1px solid var(--glass-border);border-radius:14px;
+    color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.95rem;
+    outline:none;transition:all 0.3s;
+  }
+  .food-search-wrap input:focus {
+    border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,0.12);
+  }
+  .search-icon {
+    position:absolute;left:16px;top:50%;transform:translateY(-50%);
+    color:var(--muted);font-size:1.1rem;
+  }
+  .weight-input-wrap { display:flex;align-items:center;gap:8px; }
+  .weight-input-wrap input {
+    width:90px;padding:14px 12px;
+    background:var(--glass);backdrop-filter:blur(16px);
+    border:1px solid var(--glass-border);border-radius:14px;
+    color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.95rem;
+    outline:none;transition:all 0.3s;text-align:center;
+  }
+  .weight-input-wrap input:focus { border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,0.12); }
+  .weight-label { color:var(--muted);font-size:0.82rem; }
+  .search-results {
+    position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:50;
+    background:rgba(15,20,40,0.95);backdrop-filter:blur(20px);
+    border:1px solid var(--border);border-radius:14px;overflow:hidden;
+    box-shadow:0 16px 40px rgba(0,0,0,0.5);max-height:280px;overflow-y:auto;
+  }
+  .search-results:empty { display:none; }
+  .search-item {
+    padding:12px 16px;cursor:pointer;transition:all 0.2s;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+  }
+  .search-item:last-child { border-bottom:none; }
+  .search-item:hover { background:rgba(74,222,128,0.08); }
+  .search-item-name { font-size:0.88rem;font-weight:500; }
+  .search-item-cal { font-size:0.8rem;color:var(--green); }
+  .food-grid { display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px; }
+  @media(max-width:650px){ .food-grid{grid-template-columns:1fr;} }
+  .food-results-card { padding:24px; }
+  .food-log-card { padding:24px; }
+  .nutrient-display { display:flex;flex-direction:column;gap:14px;margin-top:10px; }
+  .nutrient-row {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px;background:var(--surface);border-radius:12px;
+    border:1px solid var(--border);
+  }
+  .nutrient-info { display:flex;align-items:center;gap:10px; }
+  .nutrient-dot { width:10px;height:10px;border-radius:50%; }
+  .nutrient-name { font-size:0.88rem;font-weight:500; }
+  .nutrient-val { font-family:'Syne',sans-serif;font-weight:700;font-size:1rem; }
+  .food-log-table { width:100%;border-collapse:collapse; }
+  .food-log-table th {
+    text-align:left;padding:8px 10px;font-size:0.72rem;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid var(--border);
+  }
+  .food-log-table td {
+    padding:10px;font-size:0.85rem;border-bottom:1px solid rgba(255,255,255,0.04);
+  }
+  .food-log-table tr:last-child td { border-bottom:none; }
+  .food-log-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .del-btn {
+    background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.2);
+    color:var(--red);border-radius:8px;padding:4px 10px;font-size:0.75rem;
+    cursor:pointer;transition:all 0.3s;
+  }
+  .del-btn:hover { background:rgba(248,113,113,0.2);border-color:var(--red); }
+  .add-food-btn {
+    padding:13px 22px;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    color:#0a0f1e;font-family:'Syne',sans-serif;font-weight:700;font-size:0.88rem;
+    transition:all 0.3s;white-space:nowrap;
+  }
+  .add-food-btn:hover { transform:translateY(-2px);box-shadow:0 8px 20px rgba(74,222,128,0.3); }
+  .food-totals {
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+  }
+  @media(max-width:500px){ .food-totals{grid-template-columns:repeat(2,1fr);} }
+  .total-pill {
+    padding:16px;text-align:center;background:var(--surface);
+    border-radius:14px;border:1px solid var(--border);
+  }
+  .total-val { font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem; }
+  .total-label { font-size:0.72rem;color:var(--muted);margin-top:4px; }
+  .loading-dots span {
+    display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--green);margin:0 2px;
+    animation:dotBounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2){animation-delay:0.2s;}
+  .loading-dots span:nth-child(3){animation-delay:0.4s;}
+  @keyframes dotBounce{
+    0%,80%,100%{transform:scale(0.6);opacity:0.4;}
+    40%{transform:scale(1);opacity:1;}
+  }
+  .empty-state {
+    text-align:center;padding:40px 20px;color:var(--muted);
+  }
+  .empty-icon { font-size:3rem;margin-bottom:12px;opacity:0.5; }
+  .empty-text { font-size:0.88rem; }
+
+  /* ========================================
+     PAGE 5 – FEEDBACK
+  ======================================== */
+  #feedback-page {
+    flex-direction:column;align-items:center;
+    padding-top:90px;padding-bottom:60px;
+  }
+  .feedback-inner {
+    width:100%;max-width:660px;padding:0 20px;
+  }
+  .feedback-card { padding:40px; }
+  .rating-stars { display:flex;gap:10px;justify-content:center;margin:24px 0; }
+  .star-btn {
+    font-size:2rem;cursor:pointer;transition:all 0.2s;
+    filter:grayscale(1) opacity(0.4);
+    background:none;border:none;
+  }
+  .star-btn.active,.star-btn:hover { filter:none;transform:scale(1.15); }
+  .category-chips { display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px; }
+  .chip {
+    padding:8px 16px;border-radius:50px;border:1px solid var(--border);
+    background:var(--surface);color:var(--muted);font-size:0.82rem;
+    cursor:pointer;transition:all 0.3s;font-family:'DM Sans',sans-serif;
+  }
+  .chip.active { border-color:var(--green);background:rgba(74,222,128,0.1);color:var(--green); }
+  .chip:hover { border-color:rgba(255,255,255,0.2);color:var(--text); }
+  textarea {
+    width:100%;padding:16px;background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;
+    resize:vertical;min-height:130px;outline:none;transition:all 0.3s;
+  }
+  textarea:focus { border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,0.12); }
+  textarea::placeholder { color:var(--muted); }
+  .feedback-submitted {
+    text-align:center;padding:40px 0;display:none;
+  }
+  .success-icon { font-size:4rem;margin-bottom:16px;animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes popIn {
+    from{transform:scale(0);opacity:0;}
+    to{transform:scale(1);opacity:1;}
+  }
+  .success-title {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;
+    background:linear-gradient(135deg,var(--green),var(--teal));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    margin-bottom:8px;
+  }
+  .success-sub { color:var(--muted);font-size:0.9rem; }
+  .feedback-list { margin-top:40px; }
+  .feedback-list-title {
+    font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;
+    margin-bottom:16px;
+  }
+  .feedback-item {
+    padding:18px 20px;background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;margin-bottom:10px;transition:all 0.3s;
+  }
+  .feedback-item:hover { background:var(--surface2); }
+  .fb-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px; }
+  .fb-user { font-weight:600;font-size:0.88rem; }
+  .fb-stars { color:#fbbf24;font-size:0.88rem; }
+  .fb-text { font-size:0.84rem;color:var(--muted);line-height:1.5; }
+  .fb-chips { display:flex;gap:6px;flex-wrap:wrap;margin-top:8px; }
+  .fb-chip { padding:3px 10px;border-radius:50px;background:rgba(74,222,128,0.1);color:var(--green);font-size:0.72rem; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:6px;height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.12);border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.22); }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- NAV (hidden on login) -->
+<nav id="main-nav" style="display:none;">
+  <span class="nav-logo">NutriFlow</span>
+  <div class="nav-links">
+    <button class="nav-btn" onclick="showPage('bmi')">BMI</button>
+    <button class="nav-btn" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="showPage('food')">Food Log</button>
+    <button class="nav-btn" onclick="showPage('feedback')">Feedback</button>
+  </div>
+  <div class="nav-user">
+    <div class="avatar" id="nav-avatar">J</div>
+    <button class="btn-outline" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== PAGE 1: LOGIN ===== -->
+<div id="login-page" class="page active">
+  <div class="glass login-container">
+    <div class="login-header">
+      <span class="login-logo">NutriFlow</span>
+      <p class="login-sub">Your intelligent nutrition companion 🌿</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="signin-tab" onclick="switchTab('signin')">Sign In</button>
+      <button class="tab-btn" id="signup-tab" onclick="switchTab('signup')">Create Account</button>
+    </div>
+    <!-- Sign In Form -->
+    <div id="signin-form">
+      <div class="social-row">
+        <button class="social-btn" onclick="showToast('Google sign-in coming soon 😄')">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#ea4335" d="M5.27 9.77A7.03 7.03 0 0 1 12 5c1.68 0 3.19.6 4.37 1.58L19.7 3.3A11.89 11.89 0 0 0 12 0C7.31 0 3.25 2.7 1.27 6.67l4 3.1z"/><path fill="#34a853" d="M16.04 18.01A7 7 0 0 1 12 19c-3.35 0-6.2-2.35-7.06-5.5L.87 16.6C2.88 20.53 7.12 23 12 23c2.97 0 5.79-1.1 7.87-3.1l-3.83-1.9z"/><path fill="#4a90e2" d="M23.76 12.27C23.91 11.54 24 10.78 24 10c0-.63-.07-1.24-.18-1.84H12v4.6h6.6a5.62 5.62 0 0 1-2.56 3.7l3.83 1.9c2.22-2.07 3.56-5.12 3.9-6.1z"/><path fill="#fbbc05" d="M4.94 13.5A7.08 7.08 0 0 1 4.62 12c0-.52.07-1.03.19-1.51l-4-3.1A11.95 11.95 0 0 0 0 12c0 1.92.46 3.73 1.27 5.33l3.67-3.83z"/></svg>
+          Google
+        </button>
+        <button class="social-btn" onclick="showToast('Apple sign-in coming soon 😄')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.56-1.701z"/></svg>
+          Apple
+        </button>
+      </div>
+      <div class="divider"><span>or continue with email</span></div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="signin-email" placeholder="you@example.com"/>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="signin-pass" placeholder="••••••••"/>
+      </div>
+      <div class="forgot"><a href="#">Forgot password?</a></div>
+      <button class="btn-primary" onclick="handleLogin()">Sign In →</button>
+      <p class="terms">Protected by <a href="#">Privacy Policy</a> & <a href="#">Terms</a></p>
+    </div>
+    <!-- Sign Up Form -->
+    <div id="signup-form" style="display:none;">
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="signup-name" placeholder="John Doe"/>
+      </div>
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="signup-email" placeholder="you@example.com"/>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="signup-pass" placeholder="Min 8 characters"/>
+      </div>
+      <button class="btn-primary" onclick="handleSignup()">Create Account →</button>
+      <p class="terms">By creating an account you agree to our <a href="#">Terms</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE 2: BMI ===== -->
+<div id="bmi-page" class="page">
+  <div class="page-header">
+    <h1 class="page-title">BMI & <span>Calorie Calculator</span></h1>
+    <p class="page-sub">Know your body metrics and daily energy needs</p>
+  </div>
+  <div class="bmi-grid">
+    <!-- Form -->
+    <div class="glass bmi-form">
+      <div class="card-title">📏 Your Measurements</div>
+      <div class="input-group">
+        <label>Age</label>
+        <input type="number" id="bmi-age" placeholder="25" min="10" max="100"/>
+      </div>
+      <div class="input-group">
+        <label>Gender</label>
+        <select id="bmi-gender">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Height (cm)</label>
+        <input type="number" id="bmi-height" placeholder="175" min="100" max="250"/>
+      </div>
+      <div class="input-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="bmi-weight" placeholder="70" min="30" max="300"/>
+      </div>
+      <div class="input-group">
+        <label>Activity Level</label>
+        <select id="bmi-activity">
+          <option value="1.2">Sedentary (little or no exercise)</option>
+          <option value="1.375">Lightly active (1–3 days/week)</option>
+          <option value="1.55" selected>Moderately active (3–5 days/week)</option>
+          <option value="1.725">Very active (6–7 days/week)</option>
+          <option value="1.9">Super active (twice/day)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Goal</label>
+        <div class="goal-row">
+          <div class="goal-pill active" id="goal-lose" onclick="setGoal('lose')">🔥 Lose</div>
+          <div class="goal-pill" id="goal-maintain" onclick="setGoal('maintain')">⚖️ Maintain</div>
+          <div class="goal-pill" id="goal-gain" onclick="setGoal('gain')">💪 Gain</div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="calculateBMI()">Calculate →</button>
+    </div>
+    <!-- Results -->
+    <div class="glass bmi-results" id="bmi-results-panel">
+      <div class="card-title">📊 Your Results</div>
+      <div class="result-ring">
+        <div class="ring-wrap">
+          <svg width="160" height="160" viewBox="0 0 160 160">
+            <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+            <circle id="ring-circle" cx="80" cy="80" r="68" fill="none"
+              stroke="url(#ringGrad)" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="427" stroke-dashoffset="427" style="transition:stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)"/>
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4ade80"/>
+                <stop offset="100%" stop-color="#2dd4bf"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-value">
+            <span class="ring-num" id="bmi-val">--</span>
+            <span class="ring-label">BMI</span>
+          </div>
+        </div>
+        <div class="bmi-category" id="bmi-cat" style="color:var(--muted)">Fill in your details</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-bmr">--</div>
+          <div class="stat-label">BMR (kcal)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-tdee">--</div>
+          <div class="stat-label">TDEE (kcal)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-protein">--</div>
+          <div class="stat-label">Protein (g)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-ideal">--</div>
+          <div class="stat-label">Ideal Weight (kg)</div>
+        </div>
+      </div>
+      <div class="calorie-card">
+        <div class="calorie-title">🎯 Target Calories</div>
+        <div class="calorie-val" id="target-cal">-- kcal</div>
+        <div class="calorie-sub" id="target-desc">Calculate to see your goal</div>
+      </div>
+      <div id="surplus-badge-wrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE 3: DASHBOARD ===== -->
+<div id="dashboard-page" class="page">
+  <div class="dash-inner">
+    <div class="dash-welcome">
+      <h1 class="dash-greeting">Good morning, <span id="dash-name" style="background:linear-gradient(135deg,var(--green),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">User</span> 👋</h1>
+      <p class="dash-date" id="dash-date"></p>
+    </div>
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="glass kpi-card">
+        <div class="kpi-icon">🔥</div>
+        <div class="kpi-val" id="kpi-cal">0</div>
+        <div class="kpi-name">Calories Today</div>
+        <div class="kpi-bar" style="background:linear-gradient(90deg,var(--orange),var(--red));width:0%" id="kpi-cal-bar"></div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-icon">🥩</div>
+        <div class="kpi-val" id="kpi-protein">0g</div>
+        <div class="kpi-name">Protein</div>
+        <div class="kpi-bar" style="background:linear-gradient(90deg,var(--blue),var(--purple));width:0%" id="kpi-protein-bar"></div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-icon">🌾</div>
+        <div class="kpi-val" id="kpi-carbs">0g</div>
+        <div class="kpi-name">Carbohydrates</div>
+        <div class="kpi-bar" style="background:linear-gradient(90deg,var(--green),var(--teal));width:0%" id="kpi-carbs-bar"></div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-icon">🥑</div>
+        <div class="kpi-val" id="kpi-fat">0g</div>
+        <div class="kpi-name">Fat</div>
+        <div class="kpi-bar" style="background:linear-gradient(90deg,var(--teal),var(--blue));width:0%" id="kpi-fat-bar"></div>
+      </div>
+    </div>
+    <!-- Dashboard Grid -->
+    <div class="dash-grid">
+      <!-- Macro Progress -->
+      <div class="glass dash-card">
+        <div class="card-title">📈 Macro Progress</div>
+        <div id="macro-bars">
+          <div class="macro-row">
+            <span class="macro-label">Calories</span>
+            <div class="macro-bar-wrap"><div class="macro-bar" id="db-cal-bar" style="width:0%;background:linear-gradient(90deg,var(--orange),var(--red))"></div></div>
+            <span class="macro-val" id="db-cal-val">0</span>
+          </div>
+          <div class="macro-row">
+            <span class="macro-label">Protein</span>
+            <div class="macro-bar-wrap"><div class="macro-bar" id="db-prot-bar" style="width:0%;background:linear-gradient(90deg,var(--blue),var(--purple))"></div></div>
+            <span class="macro-val" id="db-prot-val">0g</span>
+          </div>
+          <div class="macro-row">
+            <span class="macro-label">Carbs</span>
+            <div class="macro-bar-wrap"><div class="macro-bar" id="db-carb-bar" style="width:0%;background:linear-gradient(90deg,var(--green),var(--teal))"></div></div>
+            <span class="macro-val" id="db-carb-val">0g</span>
+          </div>
+          <div class="macro-row">
+            <span class="macro-label">Fat</span>
+            <div class="macro-bar-wrap"><div class="macro-bar" id="db-fat-bar" style="width:0%;background:linear-gradient(90deg,var(--teal),var(--blue))"></div></div>
+            <span class="macro-val" id="db-fat-val">0g</span>
+          </div>
+        </div>
+        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:0.82rem;color:var(--muted);">Target: <span id="db-target-cal" style="color:var(--text)">--</span> kcal</span>
+          <span id="db-remain" style="font-size:0.82rem;color:var(--green);font-weight:600;"></span>
+        </div>
+      </div>
+      <!-- Today's Log -->
+      <div class="glass dash-card">
+        <div class="card-title">🍽️ Today's Log</div>
+        <div class="meals-list" id="dash-meals-list">
+          <div class="empty-state">
+            <div class="empty-icon">🥗</div>
+            <div class="empty-text">No meals logged today.<br>Head to Food Log to start!</div>
+          </div>
+        </div>
+      </div>
+      <!-- Water Tracker -->
+      <div class="glass dash-card">
+        <div class="card-title">💧 Hydration Tracker</div>
+        <div class="water-tracker">
+          <div class="water-glasses" id="water-glasses"></div>
+          <div class="water-count" id="water-count">0 / 8 glasses today</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Click a glass to log water intake</div>
+          <button class="btn-outline" style="margin-top:10px;width:auto;" onclick="resetWater()">Reset</button>
+        </div>
+      </div>
+      <!-- Tips -->
+      <div class="glass dash-card">
+        <div class="card-title">💡 Nutrition Tips</div>
+        <div id="tips-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE 4: FOOD LOG ===== -->
+<div id="food-page" class="page">
+  <div class="food-inner">
+    <div class="page-header" style="text-align:left;margin-bottom:24px;">
+      <h1 class="page-title">🍎 Food <span>Tracker</span></h1>
+      <p class="page-sub">Search any food item and log your nutrition</p>
+    </div>
+    <!-- Search Bar -->
+    <div class="food-search-row">
+      <div class="food-search-wrap" style="position:relative;">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="food-search-input" placeholder="Search food (e.g., banana, chicken breast, rice...)" oninput="searchFood(this.value)" autocomplete="off"/>
+        <div class="search-results" id="search-results"></div>
+      </div>
+      <div class="weight-input-wrap">
+        <input type="number" id="food-weight" placeholder="100" min="1" max="9999"/>
+        <span class="weight-label">grams</span>
+      </div>
+      <button class="add-food-btn" onclick="addSelectedFood()">+ Log</button>
+    </div>
+    <!-- Grid -->
+    <div class="food-grid">
+      <!-- Nutrient Display -->
+      <div class="glass food-results-card">
+        <div class="card-title">🔬 Nutrition Info</div>
+        <div id="nutrient-panel">
+          <div class="empty-state">
+            <div class="empty-icon">🧪</div>
+            <div class="empty-text">Search for a food item<br>to see its nutrition facts</div>
+          </div>
+        </div>
+      </div>
+      <!-- Food Log -->
+      <div class="glass food-log-card">
+        <div class="card-title">📋 Daily Log</div>
+        <div style="overflow-x:auto;">
+          <table class="food-log-table">
+            <thead>
+              <tr>
+                <th>Food</th><th>Wt.</th><th>Cal</th><th>Prot</th><th>Carbs</th><th>Fat</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="food-log-body">
+              <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted);font-size:0.85rem;">No foods logged yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- Totals -->
+    <div class="glass" style="padding:24px;margin-top:4px;">
+      <div class="card-title">📊 Today's Totals</div>
+      <div class="food-totals">
+        <div class="total-pill">
+          <div class="total-val" id="tot-cal" style="color:var(--orange)">0</div>
+          <div class="total-label">Calories</div>
+        </div>
+        <div class="total-pill">
+          <div class="total-val" id="tot-prot" style="color:var(--blue)">0g</div>
+          <div class="total-label">Protein</div>
+        </div>
+        <div class="total-pill">
+          <div class="total-val" id="tot-carb" style="color:var(--green)">0g</div>
+          <div class="total-label">Carbohydrates</div>
+        </div>
+        <div class="total-pill">
+          <div class="total-val" id="tot-fat" style="color:var(--teal)">0g</div>
+          <div class="total-label">Fat</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE 5: FEEDBACK ===== -->
+<div id="feedback-page" class="page">
+  <div class="feedback-inner">
+    <div class="page-header" style="text-align:center;margin-bottom:30px;">
+      <h1 class="page-title">Share Your <span>Feedback</span></h1>
+      <p class="page-sub">Help us make NutriFlow even better for you</p>
+    </div>
+    <div class="glass feedback-card">
+      <div id="feedback-form-wrap">
+        <div style="text-align:center;">
+          <p style="font-size:0.88rem;color:var(--muted);">How would you rate your experience?</p>
+          <div class="rating-stars" id="stars-row">
+            <button class="star-btn" onclick="setStar(1)">⭐</button>
+            <button class="star-btn" onclick="setStar(2)">⭐</button>
+            <button class="star-btn" onclick="setStar(3)">⭐</button>
+            <button class="star-btn" onclick="setStar(4)">⭐</button>
+            <button class="star-btn" onclick="setStar(5)">⭐</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Name</label>
+          <input type="text" id="fb-name" placeholder="Your name"/>
+        </div>
+        <div style="margin-bottom:16px;">
+          <label style="display:block;font-size:0.78rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Category</label>
+          <div class="category-chips" id="category-chips">
+            <div class="chip active" onclick="toggleChip(this)">UI/Design</div>
+            <div class="chip" onclick="toggleChip(this)">Food Database</div>
+            <div class="chip" onclick="toggleChip(this)">BMI Calculator</div>
+            <div class="chip" onclick="toggleChip(this)">Dashboard</div>
+            <div class="chip" onclick="toggleChip(this)">Performance</div>
+            <div class="chip" onclick="toggleChip(this)">Feature Request</div>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Your Feedback</label>
+          <textarea id="fb-text" placeholder="Tell us about your experience, what you love, or what can be improved..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="submitFeedback()">Submit Feedback 🚀</button>
+      </div>
+      <div class="feedback-submitted" id="feedback-success">
+        <div class="success-icon">🎉</div>
+        <div class="success-title">Thank You!</div>
+        <p class="success-sub">Your feedback helps us improve NutriFlow for everyone.</p>
+        <button class="btn-outline" style="margin-top:20px;" onclick="resetFeedback()">Submit Another</button>
+      </div>
+    </div>
+    <!-- Existing Feedback -->
+    <div class="feedback-list">
+      <div class="feedback-list-title">💬 Community Feedback</div>
+      <div id="feedback-items"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let currentUser = null;
+let bmiGoal = 'lose';
+let currentFood = null;
+let selectedStar = 0;
+let waterCount = parseInt(localStorage.getItem('water') || '0');
+let foodLog = JSON.parse(localStorage.getItem('foodLog') || '[]');
+let feedbacks = JSON.parse(localStorage.getItem('feedbacks') || '[]');
+let searchTimeout = null;
+let bmiData = JSON.parse(localStorage.getItem('bmiData') || 'null');
+
+const FOOD_DB = {
+  "banana": {name:"Banana",cal:89,protein:1.1,carbs:23,fat:0.3,fiber:2.6},
+  "apple": {name:"Apple",cal:52,protein:0.3,carbs:14,fat:0.2,fiber:2.4},
+  "chicken breast": {name:"Chicken Breast",cal:165,protein:31,carbs:0,fat:3.6,fiber:0},
+  "rice": {name:"White Rice (cooked)",cal:130,protein:2.7,carbs:28,fat:0.3,fiber:0.4},
+  "egg": {name:"Whole Egg",cal:155,protein:13,carbs:1.1,fat:11,fiber:0},
+  "milk": {name:"Whole Milk",cal:61,protein:3.2,carbs:4.8,fat:3.3,fiber:0},
+  "bread": {name:"White Bread",cal:265,protein:9,carbs:49,fat:3.2,fiber:2.7},
+  "oats": {name:"Oats",cal:389,protein:17,carbs:66,fat:7,fiber:10.6},
+  "salmon": {name:"Salmon",cal:208,protein:20,carbs:0,fat:13,fiber:0},
+  "broccoli": {name:"Broccoli",cal:34,protein:2.8,carbs:7,fat:0.4,fiber:2.6},
+  "spinach": {name:"Spinach",cal:23,protein:2.9,carbs:3.6,fat:0.4,fiber:2.2},
+  "sweet potato": {name:"Sweet Potato",cal:86,protein:1.6,carbs:20,fat:0.1,fiber:3},
+  "almonds": {name:"Almonds",cal:579,protein:21,carbs:22,fat:50,fiber:12.5},
+  "greek yogurt": {name:"Greek Yogurt",cal:59,protein:10,carbs:3.6,fat:0.4,fiber:0},
+  "peanut butter": {name:"Peanut Butter",cal:588,protein:25,carbs:20,fat:50,fiber:6},
+  "tuna": {name:"Tuna (canned)",cal:116,protein:26,carbs:0,fat:1,fiber:0},
+  "cottage cheese": {name:"Cottage Cheese",cal:98,protein:11,carbs:3.4,fat:4.3,fiber:0},
+  "avocado": {name:"Avocado",cal:160,protein:2,carbs:9,fat:15,fiber:7},
+  "potato": {name:"Potato (boiled)",cal:87,protein:1.9,carbs:20,fat:0.1,fiber:1.8},
+  "paneer": {name:"Paneer",cal:265,protein:18,carbs:1.2,fat:20,fiber:0},
+  "dal": {name:"Lentils (cooked)",cal:116,protein:9,carbs:20,fat:0.4,fiber:7.9},
+  "chapati": {name:"Chapati / Roti",cal:297,protein:9,carbs:51,fat:6,fiber:4},
+  "idli": {name:"Idli",cal:39,protein:2,carbs:8,fat:0.2,fiber:0.5},
+  "dosa": {name:"Plain Dosa",cal:133,protein:3.4,carbs:23,fat:3.7,fiber:1},
+  "mango": {name:"Mango",cal:60,protein:0.8,carbs:15,fat:0.4,fiber:1.6},
+  "orange": {name:"Orange",cal:47,protein:0.9,carbs:12,fat:0.1,fiber:2.4},
+  "watermelon": {name:"Watermelon",cal:30,protein:0.6,carbs:7.6,fat:0.2,fiber:0.4},
+  "coffee": {name:"Black Coffee",cal:2,protein:0.3,carbs:0,fat:0,fiber:0},
+  "whey protein": {name:"Whey Protein",cal:120,protein:25,carbs:3,fat:1.5,fiber:0},
+  "pasta": {name:"Pasta (cooked)",cal:131,protein:5,carbs:25,fat:1.1,fiber:1.8},
+};
+
+const TIPS = [
+  "💧 Drink water before meals to reduce calorie intake.",
+  "🥦 Fill half your plate with vegetables at every meal.",
+  "🕐 Aim to eat dinner at least 2–3 hours before bed.",
+  "🥗 Protein keeps you full longer — aim for every meal.",
+  "🏃 Walk for 10 mins after meals to aid digestion.",
+  "🍳 Prep meals in advance to avoid unhealthy choices.",
+  "🧘 Manage stress — cortisol can cause fat storage.",
+  "😴 Sleep 7–9 hours for better metabolism and recovery.",
+  "🫐 Eat colourful fruits and veggies for micronutrients.",
+  "🥜 Healthy fats from nuts & avocado support hormones.",
+];
+
+// ===== AUTH =====
+function handleLogin() {
+  const email = document.getElementById('signin-email').value.trim();
+  const pass = document.getElementById('signin-pass').value;
+  if (!email || !pass) { showToast('Please fill in all fields', 'error'); return; }
+  if (!email.includes('@')) { showToast('Enter a valid email', 'error'); return; }
+  const name = email.split('@')[0];
+  currentUser = { name: name.charAt(0).toUpperCase() + name.slice(1), email };
+  localStorage.setItem('user', JSON.stringify(currentUser));
+  loginSuccess();
+}
+
+function handleSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value;
+  if (!name || !email || !pass) { showToast('Please fill in all fields', 'error'); return; }
+  if (pass.length < 8) { showToast('Password must be at least 8 characters', 'error'); return; }
+  currentUser = { name, email };
+  localStorage.setItem('user', JSON.stringify(currentUser));
+  loginSuccess();
+}
+
+function loginSuccess() {
+  document.getElementById('nav-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('dash-name').textContent = currentUser.name;
+  document.getElementById('main-nav').style.display = 'flex';
+  showToast(`Welcome, ${currentUser.name}! 🎉`);
+  showPage('bmi');
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('user');
+  document.getElementById('main-nav').style.display = 'none';
+  showPage('login');
+  showToast('Logged out successfully');
+}
+
+// ===== NAVIGATION =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const pageMap = { login:'login-page', bmi:'bmi-page', dashboard:'dashboard-page', food:'food-page', feedback:'feedback-page' };
+  const el = document.getElementById(pageMap[name]);
+  if (el) { el.style.display = 'flex'; el.classList.add('active'); }
+  const navIdx = {bmi:0,dashboard:1,food:2,feedback:3};
+  if (navIdx[name] !== undefined) {
+    const btns = document.querySelectorAll('.nav-btn');
+    if (btns[navIdx[name]]) btns[navIdx[name]].classList.add('active');
+  }
+  if (name === 'dashboard') updateDashboard();
+  if (name === 'feedback') renderFeedbacks();
+  window.scrollTo(0,0);
+}
+
+function switchTab(tab) {
+  document.getElementById('signin-form').style.display = tab === 'signin' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('signin-tab').classList.toggle('active', tab === 'signin');
+  document.getElementById('signup-tab').classList.toggle('active', tab === 'signup');
+}
+
+// ===== BMI =====
+function setGoal(g) {
+  bmiGoal = g;
+  ['lose','maintain','gain'].forEach(id => {
+    document.getElementById('goal-' + id).classList.toggle('active', id === g);
+  });
+}
+
+function calculateBMI() {
+  const age = parseFloat(document.getElementById('bmi-age').value);
+  const gender = document.getElementById('bmi-gender').value;
+  const height = parseFloat(document.getElementById('bmi-height').value);
+  const weight = parseFloat(document.getElementById('bmi-weight').value);
+  const activity = parseFloat(document.getElementById('bmi-activity').value);
+  if (!age || !height || !weight || age<10 || height<100 || weight<30) {
+    showToast('Please enter valid measurements', 'error'); return;
+  }
+  const bmi = weight / ((height/100) ** 2);
+  let bmr;
+  if (gender === 'male') {
+    bmr = 10*weight + 6.25*height - 5*age + 5;
+  } else {
+    bmr = 10*weight + 6.25*height - 5*age - 161;
+  }
+  const tdee = bmr * activity;
+  let target, desc, surplus;
+  if (bmiGoal === 'lose') {
+    target = tdee - 500; desc = '500 kcal deficit for ~0.5kg/week loss';
+    surplus = { val: -500, type: 'deficit' };
+  } else if (bmiGoal === 'gain') {
+    target = tdee + 300; desc = '300 kcal surplus for lean gaining';
+    surplus = { val: 300, type: 'surplus' };
+  } else {
+    target = tdee; desc = 'Maintenance — weight stays stable';
+    surplus = { val: 0, type: 'maintain' };
+  }
+  const idealWeight = gender === 'male' ? 50 + 2.3 * ((height/2.54) - 60) : 45.5 + 2.3 * ((height/2.54) - 60);
+  const protein = Math.round(weight * 1.8);
+  let cat, catColor;
+  if (bmi < 18.5) { cat = '🍃 Underweight'; catColor = 'var(--blue)'; }
+  else if (bmi < 25) { cat = '✅ Normal Weight'; catColor = 'var(--green)'; }
+  else if (bmi < 30) { cat = '⚠️ Overweight'; catColor = 'var(--orange)'; }
+  else { cat = '🚨 Obese'; catColor = 'var(--red)'; }
+  document.getElementById('bmi-val').textContent = bmi.toFixed(1);
+  document.getElementById('bmi-cat').textContent = cat;
+  document.getElementById('bmi-cat').style.color = catColor;
+  document.getElementById('stat-bmr').textContent = Math.round(bmr);
+  document.getElementById('stat-tdee').textContent = Math.round(tdee);
+  document.getElementById('stat-protein').textContent = protein;
+  document.getElementById('stat-ideal').textContent = Math.max(0, idealWeight).toFixed(1);
+  document.getElementById('target-cal').textContent = Math.round(target) + ' kcal';
+  document.getElementById('target-desc').textContent = desc;
+  const pct = Math.min(Math.max((bmi / 40) * 100, 5), 100);
+  const offset = 427 - (427 * pct / 100);
+  document.getElementById('ring-circle').style.strokeDashoffset = offset;
+  const sb = document.getElementById('surplus-badge-wrap');
+  if (surplus.type === 'maintain') {
+    sb.innerHTML = `<div class="surplus-badge" style="background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);color:var(--purple);">⚖️ Maintenance — ${Math.round(tdee)} kcal/day</div>`;
+  } else if (surplus.type === 'surplus') {
+    sb.innerHTML = `<div class="surplus-badge" style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);color:var(--green);">📈 +300 kcal Surplus · Lean Bulk</div>`;
+  } else {
+    sb.innerHTML = `<div class="surplus-badge" style="background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.3);color:var(--orange);">🔥 −500 kcal Deficit · Fat Loss</div>`;
+  }
+  bmiData = { tdee: Math.round(tdee), target: Math.round(target), protein };
+  localStorage.setItem('bmiData', JSON.stringify(bmiData));
+  showToast('BMI calculated! ✅');
+}
+
+// ===== FOOD SEARCH =====
+function searchFood(query) {
+  clearTimeout(searchTimeout);
+  const resultsEl = document.getElementById('search-results');
+  if (!query.trim() || query.length < 2) { resultsEl.innerHTML = ''; return; }
+  searchTimeout = setTimeout(() => {
+    const q = query.toLowerCase();
+    const matches = Object.entries(FOOD_DB).filter(([k]) => k.includes(q)).slice(0, 8);
+    if (matches.length === 0) {
+      resultsEl.innerHTML = `<div class="search-item"><span class="search-item-name" style="color:var(--muted)">No results found</span></div>`;
+      return;
+    }
+    resultsEl.innerHTML = matches.map(([k, v]) =>
+      `<div class="search-item" onclick="selectFood('${k}')">
+        <span class="search-item-name">${v.name}</span>
+        <span class="search-item-cal">${v.cal} kcal/100g</span>
+      </div>`
+    ).join('');
+  }, 200);
+}
+
+function selectFood(key) {
+  currentFood = { key, ...FOOD_DB[key] };
+  document.getElementById('food-search-input').value = currentFood.name;
+  document.getElementById('search-results').innerHTML = '';
+  const weight = parseFloat(document.getElementById('food-weight').value) || 100;
+  renderNutrientPanel(currentFood, weight);
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.food-search-wrap')) {
+    document.getElementById('search-results').innerHTML = '';
+  }
+});
+
+document.getElementById('food-weight').addEventListener('input', function() {
+  if (currentFood) renderNutrientPanel(currentFood, parseFloat(this.value) || 100);
+});
+
+function renderNutrientPanel(food, weight) {
+  const factor = weight / 100;
+  const cal = (food.cal * factor).toFixed(1);
+  const protein = (food.protein * factor).toFixed(1);
+  const carbs = (food.carbs * factor).toFixed(1);
+  const fat = (food.fat * factor).toFixed(1);
+  const fiber = (food.fiber * factor).toFixed(1);
+  document.getElementById('nutrient-panel').innerHTML = `
+    <div style="font-size:1rem;font-weight:600;margin-bottom:16px;color:var(--text);">${food.name} — ${weight}g</div>
+    <div class="nutrient-display">
+      <div class="nutrient-row">
+        <div class="nutrient-info"><div class="nutrient-dot" style="background:var(--orange)"></div><span class="nutrient-name">Calories</span></div>
+        <span class="nutrient-val" style="color:var(--orange)">${cal} kcal</span>
+      </div>
+      <div class="nutrient-row">
+        <div class="nutrient-info"><div class="nutrient-dot" style="background:var(--blue)"></div><span class="nutrient-name">Protein</span></div>
+        <span class="nutrient-val" style="color:var(--blue)">${protein}g</span>
+      </div>
+      <div class="nutrient-row">
+        <div class="nutrient-info"><div class="nutrient-dot" style="background:var(--green)"></div><span class="nutrient-name">Carbohydrates</span></div>
+        <span class="nutrient-val" style="color:var(--green)">${carbs}g</span>
+      </div>
+      <div class="nutrient-row">
+        <div class="nutrient-info"><div class="nutrient-dot" style="background:var(--teal)"></div><span class="nutrient-name">Fat</span></div>
+        <span class="nutrient-val" style="color:var(--teal)">${fat}g</span>
+      </div>
+      <div class="nutrient-row">
+        <div class="nutrient-info"><div class="nutrient-dot" style="background:var(--purple)"></div><span class="nutrient-name">Fiber</span></div>
+        <span class="nutrient-val" style="color:var(--purple)">${fiber}g</span>
+      </div>
+    </div>
+  `;
+}
+
+function addSelectedFood() {
+  if (!currentFood) { showToast('Search and select a food first', 'error'); return; }
+  const weight = parseFloat(document.getElementById('food-weight').value) || 100;
+  const factor = weight / 100;
+  const entry = {
+    id: Date.now(),
+    name: currentFood.name,
+    weight,
+    cal: +(currentFood.cal * factor).toFixed(1),
+    protein: +(currentFood.protein * factor).toFixed(1),
+    carbs: +(currentFood.carbs * factor).toFixed(1),
+    fat: +(currentFood.fat * factor).toFixed(1),
+  };
+  foodLog.push(entry);
+  localStorage.setItem('foodLog', JSON.stringify(foodLog));
+  renderFoodLog();
+  updateTotals();
+  showToast(`${entry.name} logged! ✅`);
+  currentFood = null;
+  document.getElementById('food-search-input').value = '';
+  document.getElementById('food-weight').value = '';
+  document.getElementById('nutrient-panel').innerHTML = `<div class="empty-state"><div class="empty-icon">🧪</div><div class="empty-text">Search for a food item<br>to see its nutrition facts</div></div>`;
+}
+
+function renderFoodLog() {
+  const tbody = document.getElementById('food-log-body');
+  if (foodLog.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted);font-size:0.85rem;">No foods logged yet</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = foodLog.map(f => `
+    <tr>
+      <td>${f.name}</td>
+      <td>${f.weight}g</td>
+      <td style="color:var(--orange)">${f.cal}</td>
+      <td style="color:var(--blue)">${f.protein}g</td>
+      <td style="color:var(--green)">${f.carbs}g</td>
+      <td style="color:var(--teal)">${f.fat}g</td>
+      <td><button class="del-btn" onclick="deleteFood(${f.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function deleteFood(id) {
+  foodLog = foodLog.filter(f => f.id !== id);
+  localStorage.setItem('foodLog', JSON.stringify(foodLog));
+  renderFoodLog();
+  updateTotals();
+  showToast('Food removed');
+}
+
+function updateTotals() {
+  const totals = foodLog.reduce((acc, f) => ({
+    cal: acc.cal + f.cal, protein: acc.protein + f.protein,
+    carbs: acc.carbs + f.carbs, fat: acc.fat + f.fat
+  }), { cal:0, protein:0, carbs:0, fat:0 });
+  document.getElementById('tot-cal').textContent = totals.cal.toFixed(0);
+  document.getElementById('tot-prot').textContent = totals.protein.toFixed(1) + 'g';
+  document.getElementById('tot-carb').textContent = totals.carbs.toFixed(1) + 'g';
+  document.getElementById('tot-fat').textContent = totals.fat.toFixed(1) + 'g';
+}
+
+// ===== DASHBOARD =====
+function updateDashboard() {
+  const d = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('dash-date').textContent = `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  const totals = foodLog.reduce((acc, f) => ({
+    cal: acc.cal + f.cal, protein: acc.protein + f.protein,
+    carbs: acc.carbs + f.carbs, fat: acc.fat + f.fat
+  }), { cal:0, protein:0, carbs:0, fat:0 });
+  const targetCal = bmiData ? bmiData.target : 2000;
+  const targetProt = bmiData ? bmiData.protein : 140;
+  document.getElementById('kpi-cal').textContent = totals.cal.toFixed(0);
+  document.getElementById('kpi-protein').textContent = totals.protein.toFixed(1) + 'g';
+  document.getElementById('kpi-carbs').textContent = totals.carbs.toFixed(1) + 'g';
+  document.getElementById('kpi-fat').textContent = totals.fat.toFixed(1) + 'g';
+  const pctCal = Math.min(100, (totals.cal / targetCal) * 100);
+  const pctProt = Math.min(100, (totals.protein / targetProt) * 100);
+  const pctCarbs = Math.min(100, (totals.carbs / (targetCal * 0.5 / 4)) * 100);
+  const pctFat = Math.min(100, (totals.fat / (targetCal * 0.25 / 9)) * 100);
+  setTimeout(() => {
+    document.getElementById('kpi-cal-bar').style.width = pctCal + '%';
+    document.getElementById('kpi-protein-bar').style.width = pctProt + '%';
+    document.getElementById('kpi-carbs-bar').style.width = pctCarbs + '%';
+    document.getElementById('kpi-fat-bar').style.width = pctFat + '%';
+    document.getElementById('db-cal-bar').style.width = pctCal + '%';
+    document.getElementById('db-prot-bar').style.width = pctProt + '%';
+    document.getElementById('db-carb-bar').style.width = pctCarbs + '%';
+    document.getElementById('db-fat-bar').style.width = pctFat + '%';
+  }, 100);
+  document.getElementById('db-cal-val').textContent = totals.cal.toFixed(0);
+  document.getElementById('db-prot-val').textContent = totals.protein.toFixed(1) + 'g';
+  document.getElementById('db-carb-val').textContent = totals.carbs.toFixed(1) + 'g';
+  document.getElementById('db-fat-val').textContent = totals.fat.toFixed(1) + 'g';
+  document.getElementById('db-target-cal').textContent = targetCal;
+  const remain = targetCal - totals.cal;
+  document.getElementById('db-remain').textContent = remain > 0 ? `${remain.toFixed(0)} kcal remaining` : `${Math.abs(remain).toFixed(0)} kcal over`;
+  document.getElementById('db-remain').style.color = remain > 0 ? 'var(--green)' : 'var(--red)';
+  // Meals list in dashboard
+  const mealsList = document.getElementById('dash-meals-list');
+  if (foodLog.length === 0) {
+    mealsList.innerHTML = `<div class="empty-state"><div class="empty-icon">🥗</div><div class="empty-text">No meals logged today.<br>Head to Food Log to start!</div></div>`;
+  } else {
+    const icons = ['🍗','🥦','🍚','🥚','🍌','🥩','🥗','🍎','🧆','🥞'];
+    mealsList.innerHTML = foodLog.slice(-5).reverse().map((f,i) =>
+      `<div class="meal-item">
+        <span class="meal-icon">${icons[i % icons.length]}</span>
+        <span class="meal-name">${f.name} (${f.weight}g)</span>
+        <span class="meal-cal">${f.cal} kcal</span>
+      </div>`
+    ).join('');
+  }
+  // Water
+  buildWaterGlasses();
+  // Tips
+  const tipsList = document.getElementById('tips-list');
+  const shuffled = [...TIPS].sort(() => 0.5 - Math.random()).slice(0, 4);
+  tipsList.innerHTML = shuffled.map(t =>
+    `<div style="padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);font-size:0.84rem;line-height:1.5;">${t}</div>`
+  ).join('');
+}
+
+function buildWaterGlasses() {
+  const el = document.getElementById('water-glasses');
+  el.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const g = document.createElement('div');
+    g.className = 'water-glass' + (i < waterCount ? ' filled' : '');
+    g.onclick = () => toggleWater(i);
+    el.appendChild(g);
+  }
+  document.getElementById('water-count').textContent = `${waterCount} / 8 glasses today`;
+}
+
+function toggleWater(idx) {
+  waterCount = idx < waterCount ? idx : idx + 1;
+  localStorage.setItem('water', waterCount);
+  buildWaterGlasses();
+  if (waterCount === 8) showToast('🎉 Hydration goal reached!');
+}
+
+function resetWater() { waterCount = 0; localStorage.setItem('water', 0); buildWaterGlasses(); showToast('Water tracker reset'); }
+
+// ===== FEEDBACK =====
+function setStar(n) {
+  selectedStar = n;
+  document.querySelectorAll('.star-btn').forEach((s,i) => s.classList.toggle('active', i < n));
+}
+
+function toggleChip(el) { el.classList.toggle('active'); }
+
+function submitFeedback() {
+  const name = document.getElementById('fb-name').value.trim() || 'Anonymous';
+  const text = document.getElementById('fb-text').value.trim();
+  if (!text) { showToast('Please write your feedback', 'error'); return; }
+  if (!selectedStar) { showToast('Please select a rating', 'error'); return; }
+  const chips = Array.from(document.querySelectorAll('#category-chips .chip.active')).map(c => c.textContent);
+  feedbacks.unshift({ name, text, stars: selectedStar, chips, time: new Date().toLocaleDateString() });
+  localStorage.setItem('feedbacks', JSON.stringify(feedbacks));
+  document.getElementById('feedback-form-wrap').style.display = 'none';
+  document.getElementById('feedback-success').style.display = 'block';
+  showToast('Feedback submitted! 🙏');
+  renderFeedbacks();
+}
+
+function resetFeedback() {
+  selectedStar = 0;
+  document.querySelectorAll('.star-btn').forEach(s => s.classList.remove('active'));
+  document.getElementById('fb-name').value = '';
+  document.getElementById('fb-text').value = '';
+  document.querySelectorAll('#category-chips .chip').forEach((c,i) => c.classList.toggle('active', i === 0));
+  document.getElementById('feedback-form-wrap').style.display = 'block';
+  document.getElementById('feedback-success').style.display = 'none';
+}
+
+function renderFeedbacks() {
+  const el = document.getElementById('feedback-items');
+  if (feedbacks.length === 0) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;text-align:center;padding:20px;">No feedback yet. Be the first! 🌟</div>`;
+    return;
+  }
+  el.innerHTML = feedbacks.map(f => `
+    <div class="feedback-item">
+      <div class="fb-header">
+        <span class="fb-user">${f.name}</span>
+        <span class="fb-stars">${'⭐'.repeat(f.stars)}</span>
+      </div>
+      <div class="fb-text">${f.text}</div>
+      ${f.chips && f.chips.length ? `<div class="fb-chips">${f.chips.map(c => `<span class="fb-chip">${c}</span>`).join('')}</div>` : ''}
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:6px;">${f.time}</div>
+    </div>
+  `).join('');
+}
+
+// ===== TOAST =====
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'error' ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    document.getElementById('nav-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    document.getElementById('dash-name').textContent = currentUser.name;
+    document.getElementById('main-nav').style.display = 'flex';
+    showPage('bmi');
+  }
+  renderFoodLog();
+  updateTotals();
+  renderFeedbacks();
+});
+</script>
+</body>
+</html>
